@@ -206,3 +206,6 @@ node_modules
 # this project follows a "no shared secrets file" rule (see youtube_agent/README.md).
 config/config.toml
 youtube_agent/.env
+
+# Generated pipeline reports (run data, not code)
+youtube_agent/reports/

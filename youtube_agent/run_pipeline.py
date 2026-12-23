@@ -26,6 +26,8 @@ from dotenv import load_dotenv
 from app.agent.manus import Manus
 from app.logger import logger
 
+from youtube_agent.report import save_report
+
 PROMPTS_DIR = Path(__file__).parent / "prompts"
 CHANNEL_NAME = os.getenv("YOUTUBE_CHANNEL_NAME", "Étudier Différemment")
 
@@ -38,7 +40,7 @@ def _load_prompt(name: str, **fields) -> str:
 AGENT_CREATE_TIMEOUT_SECONDS = 60
 
 
-async def _run(prompt: str) -> None:
+async def _run(prompt: str, report_task: str | None = None) -> str:
     # Manus.create() hangs silently (no error, no timeout) if browser-use
     # can't reach a browser over CDP — found by testing, not guessed. Fail
     # loudly instead of letting a cron job sit stuck forever.
@@ -56,9 +58,18 @@ async def _run(prompt: str) -> None:
 
     try:
         logger.warning("Running YouTube pipeline task...")
-        await agent.run(prompt)
+        output = await agent.run(prompt)
     finally:
         await agent.cleanup()
+
+    # community/analysis produce no side effect in YouTube Studio by design —
+    # the report file IS the deliverable a human acts on. Without this, the
+    # agent's work would only exist in a terminal's scrollback.
+    if report_task:
+        path = save_report(report_task, prompt, output)
+        logger.info(f"Report saved to {path}")
+
+    return output
 
 
 def main() -> None:
@@ -124,7 +135,8 @@ def main() -> None:
             "analysis_task.md", period=args.period, lookback_days=args.lookback_days
         )
 
-    asyncio.run(_run(prompt))
+    report_task = args.task if args.task in ("community", "analysis") else None
+    asyncio.run(_run(prompt, report_task=report_task))
 
 
 if __name__ == "__main__":

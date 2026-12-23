@@ -22,6 +22,14 @@ pipeline existant — on ne touche qu'à ce qui manquait.
 - **Rien n'est publié sans validation humaine** : upload par défaut en
   `private`, réponses aux commentaires proposées mais jamais postées,
   analyse = rapport, aucun réglage changé automatiquement.
+- **Chaque run communauté/analyse écrit un rapport daté** dans
+  `youtube_agent/reports/` (non versionné, propre à chaque machine) — la
+  tâche de communauté ne publie rien, le rapport EST le livrable qu'un
+  humain lit et sur lequel il agit. Sans ça, le travail de l'agent
+  n'existerait que dans le défilement d'un terminal, perdu au run suivant.
+  C'est aussi ce qui permet à une future personne embauchée de reprendre le
+  travail en comprenant ce qui a été fait, pas juste en faisant confiance à
+  l'agent.
 
 ## Mise en place
 
