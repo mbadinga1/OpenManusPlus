@@ -85,6 +85,45 @@ Une fois testé manuellement plusieurs fois avec succès, un cron sur la tour :
 L'upload n'est volontairement pas sur un cron au départ : chaque vidéo doit
 être lancée à la main tant que le flux n'a pas prouvé sa fiabilité.
 
+## Pourquoi il n'y a pas de `playwright_youtube.py` (contrairement à Meta)
+
+Pour Facebook/Instagram (`community_agent/playwright_meta.py`), une connexion
+directe par navigateur a été testée et documentée comme une alternative valable
+à l'API Graph. La même chose a été testée ici pour Google/YouTube, avec un
+résultat différent — à connaître avant d'investir du temps dessus.
+
+**Testé en conditions réelles** (Playwright + Chromium, comme pour Meta) :
+contrairement à Facebook qui affiche son propre formulaire et accepte la
+soumission (avant d'éventuellement basculer sur un QR code après plusieurs
+tentatives), **Google bloque la tentative avant même d'arriver au mot de
+passe** : dès l'étape email, la page `accounts.google.com` redirige vers
+`.../v3/signin/rejected` avec le message *"This browser or app may not be
+secure"* — sans jamais proposer de champ mot de passe.
+
+Ce n'est pas un faux positif ni un problème de réseau : vérifié que
+`navigator.webdriver` vaut `true` et que le user-agent contient littéralement
+`HeadlessChrome` — Google détecte à juste titre un navigateur automatisé, et
+le bloque par conception avant la saisie de mot de passe. C'est une défense
+plus stricte que celle de Facebook, qui elle laisse au moins soumettre le
+formulaire.
+
+**Décision prise ici : ne pas construire de contournement.** Masquer ces
+marqueurs (user-agent falsifié, `navigator.webdriver` neutralisé, plugins de
+type "stealth") reviendrait à construire un outil dont le seul but est de
+déjouer une protection anti-automatisation — différent de ce qui a été fait
+pour Meta, où le formulaire normal acceptait la soumission sans qu'il soit
+nécessaire de dissimuler quoi que ce soit.
+
+**Ce qui reste le bon chemin pour YouTube, et pourquoi il n'est pas concerné
+par ce blocage** : le pipeline `run_pipeline.py` existant ne fait justement
+pas de connexion scriptée — `browser-use` se connecte via CDP à un Chrome
+*déjà* authentifié par un humain sur la tour (voir "Mise en place" ci-dessus).
+Aucune tentative de login automatisé n'est faite, donc cette défense de
+Google ne s'applique pas à ce flux. C'est aussi pour ça que l'upload sur
+YouTube reste sur browser-use/CDP alors que Facebook/Instagram sont passés
+par l'API Graph officielle : deux chemins différents, choisis au cas par cas
+selon ce que chaque plateforme bloque réellement, pas par principe.
+
 ## Ce qui n'est pas encore fait
 
 - Pas testé en conditions réelles (nécessite Chrome + compte connecté sur la
