@@ -19,6 +19,16 @@ sur un vrai compte.
 - **`report.py`** — même principe que côté YouTube : chaque veille écrit un
   rapport daté dans `finance_agent/reports/` (non versionné). Aucune analyse
   seule ne modifie quoi que ce soit.
+- **`company_watch.py`** — veille entreprises/startups à fort potentiel, deux
+  sources gratuites, pas de clé API :
+  - **Flux RSS** (TechCrunch Startups, etc.) filtrés par mots-clés
+    configurables (ex. "raises $", "Series A"). Testé avec le vrai flux :
+    8 levées de fonds détectées sur 20 articles le jour du test.
+  - **Recherche GitHub publique** (non authentifiée) : dépôts récents à forte
+    traction par mot-clé/sujet, large par construction (pas une liste
+    d'entreprises ciblées — une recherche ouverte sur tout GitHub). Testé
+    réellement : résultats cohérents triés par étoiles, avec repli propre si
+    la limite de requêtes (10/min sans jeton) est atteinte.
 
 ## Ce qui n'est délibérément pas construit
 
@@ -45,11 +55,19 @@ Format du watchlist (JSON, `above`/`below` optionnels chacun) :
 [{"ticker": "AAPL", "above": 350, "below": 300, "note": "optionnel"}]
 ```
 
+Format de la config veille entreprises (JSON) :
+```json
+{
+  "keywords": ["raises $", "Series A", "seed round"],
+  "rss_feeds": [{"name": "TechCrunch Startups", "url": "https://techcrunch.com/category/startups/feed/"}],
+  "github": {"topics": ["ai-agent", "fintech"], "min_stars": 200, "created_after_days": 60}
+}
+```
+
 ## Prochaine étape logique (pas encore faite)
 
-- Veille sur entreprises/startups à fort potentiel : nécessite une source
-  d'actualité/données (pas encore choisie — à voir si du websearch suffit ou
-  si une vraie API d'actualité financière est nécessaire).
-- Brancher `stock_watch.py` sur un cron, comme pour YouTube (quotidien, pas
-  de "temps réel" minute par minute — voir la discussion sur les limites du
-  websearch/polling pour la finance).
+- Un token GitHub (gratuit) ferait passer la limite de requêtes de 10/min à
+  bien plus — à ajouter en `.env` si la veille GitHub tourne souvent.
+- Brancher les trois veilles (`stock_watch.py`, `company_watch.py`) sur un
+  cron, comme pour YouTube (quotidien, pas de "temps réel" minute par minute
+  — voir la discussion sur les limites du websearch/polling pour la finance).

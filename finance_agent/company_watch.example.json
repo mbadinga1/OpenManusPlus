@@ -1,0 +1,11 @@
+{
+  "keywords": ["raises $", "Series A", "Series B", "seed round", "funding"],
+  "rss_feeds": [
+    {"name": "TechCrunch Startups", "url": "https://techcrunch.com/category/startups/feed/"}
+  ],
+  "github": {
+    "topics": ["ai-agent", "fintech"],
+    "min_stars": 200,
+    "created_after_days": 60
+  }
+}
