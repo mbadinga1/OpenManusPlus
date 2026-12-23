@@ -212,3 +212,6 @@ youtube_agent/reports/
 
 # Generated finance reports (run data, not code)
 finance_agent/reports/
+
+# Generated tender-watch reports (run data, not code)
+tender_agent/reports/
