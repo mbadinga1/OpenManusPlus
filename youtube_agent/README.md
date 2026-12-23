@@ -49,13 +49,17 @@ pipeline existant — on ne touche qu'à ce qui manquait.
 ## Lancer une tâche
 
 ```
-python youtube_agent/run_pipeline.py upload --video out.mp4 --title "..." \
+PYTHONPATH=. python youtube_agent/run_pipeline.py upload --video out.mp4 --title "..." \
     --description "..." --tags "etudes,etranger" --playlist "Saison 1" \
     --thumbnail thumb.png
+# Ou laisser --thumbnail vide pour une génération automatique (titre sur fond,
+# gratuit, local, via youtube_agent/make_thumbnail.py — pas d'API payante) :
+PYTHONPATH=. python youtube_agent/run_pipeline.py upload --video out.mp4 \
+    --title "5 erreurs a eviter pour etudier a l'etranger" --description "..."
 
-python youtube_agent/run_pipeline.py community --lookback-hours 24
+PYTHONPATH=. python youtube_agent/run_pipeline.py community --lookback-hours 24
 
-python youtube_agent/run_pipeline.py analysis --period "7 derniers jours" --lookback-days 7
+PYTHONPATH=. python youtube_agent/run_pipeline.py analysis --period "7 derniers jours" --lookback-days 7
 ```
 
 ## Automatiser (cadence quotidienne puis hebdo)
@@ -64,10 +68,10 @@ Une fois testé manuellement plusieurs fois avec succès, un cron sur la tour :
 
 ```
 # quotidien les 2 premières semaines
-0 9 * * *  cd /chemin/vers/openmanus && .venv/bin/python youtube_agent/run_pipeline.py community --lookback-hours 24 >> logs/community.log 2>&1
+0 9 * * *  cd /chemin/vers/openmanus && PYTHONPATH=. .venv/bin/python youtube_agent/run_pipeline.py community --lookback-hours 24 >> logs/community.log 2>&1
 
 # hebdo ensuite (à activer en désactivant la ligne au-dessus)
-0 9 * * 1  cd /chemin/vers/openmanus && .venv/bin/python youtube_agent/run_pipeline.py analysis --period "7 derniers jours" --lookback-days 7 >> logs/analysis.log 2>&1
+0 9 * * 1  cd /chemin/vers/openmanus && PYTHONPATH=. .venv/bin/python youtube_agent/run_pipeline.py analysis --period "7 derniers jours" --lookback-days 7 >> logs/analysis.log 2>&1
 ```
 
 L'upload n'est volontairement pas sur un cron au départ : chaque vidéo doit

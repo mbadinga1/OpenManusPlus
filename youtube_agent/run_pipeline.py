@@ -73,7 +73,17 @@ def main() -> None:
     up.add_argument("--description", required=True)
     up.add_argument("--tags", default="")
     up.add_argument("--playlist", default="")
-    up.add_argument("--thumbnail", required=True)
+    up.add_argument(
+        "--thumbnail",
+        default=None,
+        help="Path to an existing thumbnail file. Omit to auto-generate one from --title.",
+    )
+    up.add_argument(
+        "--thumbnail-background",
+        type=Path,
+        default=None,
+        help="Optional background image for the auto-generated thumbnail.",
+    )
     up.add_argument("--visibility", default="private", choices=["private", "unlisted", "public"])
 
     com = sub.add_parser("community")
@@ -86,6 +96,17 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.task == "upload":
+        thumbnail_path = args.thumbnail
+        if not thumbnail_path:
+            from youtube_agent.make_thumbnail import make_thumbnail
+
+            generated = Path(args.video).with_suffix("").with_name(
+                Path(args.video).stem + "_thumb.png"
+            )
+            make_thumbnail(args.title, generated, args.thumbnail_background, "#E94560")
+            thumbnail_path = str(generated)
+            logger.info(f"Auto-generated thumbnail at {thumbnail_path}")
+
         prompt = _load_prompt(
             "upload_task.md",
             video_path=args.video,
@@ -93,7 +114,7 @@ def main() -> None:
             description=args.description,
             tags=args.tags,
             playlist=args.playlist,
-            thumbnail_path=args.thumbnail,
+            thumbnail_path=thumbnail_path,
             visibility=args.visibility,
         )
     elif args.task == "community":
