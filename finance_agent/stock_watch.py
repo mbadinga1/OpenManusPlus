@@ -28,6 +28,19 @@ class Quote:
 
 
 def get_quote(ticker: str) -> Quote:
+    """Fetches the current price and prior close for a ticker.
+
+    Args:
+        ticker: Stock ticker symbol, e.g. "AAPL".
+
+    Returns:
+        A Quote with price, previous close and percentage change.
+
+    Raises:
+        Exception: Whatever yfinance/the underlying request raises if the
+            ticker is invalid or the data can't be fetched (not narrowed,
+            since yfinance does not document a stable exception type).
+    """
     t = yf.Ticker(ticker)
     fast = t.fast_info
     price = fast["last_price"]
@@ -45,6 +58,19 @@ class Alert:
 
 
 def check_thresholds(quote: Quote, above: float | None, below: float | None) -> list[Alert]:
+    """Checks a quote against optional above/below price thresholds.
+
+    Args:
+        quote: The quote to check.
+        above: Trigger an alert if quote.price is at or above this value,
+            or None to skip this side.
+        below: Trigger an alert if quote.price is at or below this value,
+            or None to skip this side.
+
+    Returns:
+        A list of Alert instances, zero, one or two (if both thresholds
+        are set and somehow both match).
+    """
     alerts = []
     if above is not None and quote.price >= above:
         alerts.append(Alert(quote.ticker, "above", above, quote.price))
@@ -54,6 +80,19 @@ def check_thresholds(quote: Quote, above: float | None, below: float | None) -> 
 
 
 def run_watchlist(watchlist: list[dict]) -> tuple[list[Quote], list[Alert]]:
+    """Fetches quotes and checks thresholds for every entry in a watchlist.
+
+    A ticker whose quote can't be fetched does not stop the run: it is
+    recorded as a NaN quote and a warning is printed, so one bad ticker
+    never hides the rest of the watchlist.
+
+    Args:
+        watchlist: List of dicts, each with at least a "ticker" key and
+            optional "above"/"below" threshold keys.
+
+    Returns:
+        A tuple of (quotes, alerts) covering the whole watchlist.
+    """
     quotes, alerts = [], []
     for entry in watchlist:
         ticker = entry["ticker"]
@@ -69,6 +108,7 @@ def run_watchlist(watchlist: list[dict]) -> tuple[list[Quote], list[Alert]]:
 
 
 def main() -> None:
+    """Runs the watchlist from the CLI, prints and saves a report."""
     parser = argparse.ArgumentParser(description="Veille stocks avec alertes de seuil")
     parser.add_argument("--watchlist", required=True, type=Path)
     args = parser.parse_args()

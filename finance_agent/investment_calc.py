@@ -26,9 +26,24 @@ def position_size(
     entry_price: float,
     stop_loss_price: float,
 ) -> PositionSize:
-    """How many shares to buy so a stop-loss hit costs at most risk_pct of the account.
+    """Computes how many shares to buy so a stop-loss hit costs at most risk_pct of the account.
 
-    risk_pct: e.g. 0.01 for "never risk more than 1% of the account on one trade".
+    Args:
+        account_balance: Total account value, must be positive.
+        risk_pct: Fraction of the account to risk on this trade, e.g. 0.01
+            for "never risk more than 1% of the account on one trade".
+            Must be in (0, 1].
+        entry_price: Planned entry price, must be positive.
+        stop_loss_price: Planned stop-loss price, must be positive and
+            different from entry_price.
+
+    Returns:
+        A PositionSize with the computed share count, amount at risk and
+        total position value.
+
+    Raises:
+        ValueError: If any input is out of the ranges described above, or
+            if entry_price equals stop_loss_price.
     """
     if account_balance <= 0:
         raise ValueError("account_balance must be positive")
@@ -54,7 +69,21 @@ def position_size(
 
 
 def risk_reward_ratio(entry_price: float, stop_loss_price: float, take_profit_price: float) -> float:
-    """Reward divided by risk, for one trade. >= 2 is a common rule-of-thumb minimum."""
+    """Computes the reward-to-risk ratio for one trade.
+
+    Args:
+        entry_price: Planned entry price.
+        stop_loss_price: Planned stop-loss price, must differ from
+            entry_price.
+        take_profit_price: Planned take-profit price.
+
+    Returns:
+        reward / risk, rounded to 2 decimals. A value of 2 or more is a
+        common rule-of-thumb minimum before taking a trade.
+
+    Raises:
+        ValueError: If entry_price equals stop_loss_price.
+    """
     risk = abs(entry_price - stop_loss_price)
     reward = abs(take_profit_price - entry_price)
     if risk == 0:
@@ -76,10 +105,24 @@ def compound_growth(
     annual_rate_pct: float,
     years: int,
 ) -> CompoundProjection:
-    """Year-by-year projection with monthly contributions and compounding.
+    """Projects balance growth year by year with monthly contributions and compounding.
 
-    annual_rate_pct: e.g. 7 for 7% per year. This is a projection from
-    assumed numbers, not a forecast — the rate is an input, never invented.
+    This is a projection from assumed numbers, not a forecast — the rate
+    is an input, never invented or looked up.
+
+    Args:
+        principal: Starting balance.
+        monthly_contribution: Amount added at the end of each month.
+        annual_rate_pct: Assumed annual growth rate as a percentage, e.g.
+            7 for 7% per year.
+        years: Number of years to project, must be positive.
+
+    Returns:
+        A CompoundProjection with the final value, total contributed,
+        total growth, and a year-by-year balance breakdown.
+
+    Raises:
+        ValueError: If years is not positive.
     """
     if years <= 0:
         raise ValueError("years must be positive")
@@ -114,9 +157,20 @@ class DCAResult:
 
 
 def dca_simulation(prices: list[float], amount_per_period: float) -> DCAResult:
-    """Simulate investing a fixed amount at each price in `prices`, in order.
+    """Simulates investing a fixed amount at each price in prices, in order.
 
-    prices: one price per period (e.g. monthly close), oldest first.
+    Args:
+        prices: One price per period (e.g. monthly close), oldest first.
+            Must be non-empty and all positive.
+        amount_per_period: Amount invested at each price, must be positive.
+
+    Returns:
+        A DCAResult with total invested, total units bought, average cost,
+        final value and gain/loss.
+
+    Raises:
+        ValueError: If prices is empty, contains a non-positive value, or
+            amount_per_period is not positive.
     """
     if not prices:
         raise ValueError("prices must not be empty")
