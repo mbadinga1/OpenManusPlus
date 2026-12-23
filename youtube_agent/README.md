@@ -70,20 +70,37 @@ PYTHONPATH=. python youtube_agent/run_pipeline.py community --lookback-hours 24
 PYTHONPATH=. python youtube_agent/run_pipeline.py analysis --period "7 derniers jours" --lookback-days 7
 ```
 
-## Automatiser (cadence quotidienne puis hebdo)
+## Automatiser : `autopilot.py`, une seule ligne de cron
 
-Une fois testé manuellement plusieurs fois avec succès, un cron sur la tour :
+Plutôt que deux lignes de cron qu'il faut retoucher à la main (passer la
+veille communauté de quotidien à hebdo après deux semaines, comme discuté),
+`autopilot.py` décide lui-même de ce qui est dû, à partir d'un petit fichier
+d'état local (`.autopilot_state.json`, non versionné, propre à chaque
+machine) :
 
 ```
-# quotidien les 2 premières semaines
-0 9 * * *  cd /chemin/vers/openmanus && PYTHONPATH=. .venv/bin/python youtube_agent/run_pipeline.py community --lookback-hours 24 >> logs/community.log 2>&1
-
-# hebdo ensuite (à activer en désactivant la ligne au-dessus)
-0 9 * * 1  cd /chemin/vers/openmanus && PYTHONPATH=. .venv/bin/python youtube_agent/run_pipeline.py analysis --period "7 derniers jours" --lookback-days 7 >> logs/analysis.log 2>&1
+# une seule ligne, par exemple toutes les heures — le fichier d'état rend
+# le timing exact sans importance
+0 * * * *  cd /chemin/vers/openmanus && PYTHONPATH=. .venv/bin/python youtube_agent/autopilot.py >> logs/autopilot.log 2>&1
 ```
 
-L'upload n'est volontairement pas sur un cron au départ : chaque vidéo doit
-être lancée à la main tant que le flux n'a pas prouvé sa fiabilité.
+Par défaut : communauté toutes les 24h, analyse tous les 7 jours
+(`--community-interval-hours`, `--analysis-interval-days` pour ajuster).
+Un échec sur une tâche ne bloque pas l'autre, et seule la tâche réussie met
+à jour son horodatage — celle qui a échoué est retentée au passage suivant.
+Chaque passage écrit un **digest** (rapport consolidé) qui dit quelles
+tâches ont tourné, où trouver leurs rapports, ou ont échoué et pourquoi —
+important, cette cadence d'exécution de l'agent est séparée de la cadence de
+**relecture humaine** (quotidienne au début, hebdo ensuite) : l'agent peut
+très bien se vérifier chaque heure pendant que l'humain ne lit le digest
+qu'une fois par jour, puis par semaine.
+
+Pour forcer une tâche hors cadence (test, rattrapage) : `--force-community`
+ou `--force-analysis`.
+
+L'upload n'est volontairement pas dans l'autopilot : chaque vidéo doit être
+lancée à la main (`run_pipeline.py upload ...`) tant que le flux n'a pas
+prouvé sa fiabilité.
 
 ## Pourquoi il n'y a pas de `playwright_youtube.py` (contrairement à Meta)
 

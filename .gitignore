@@ -219,3 +219,6 @@ tender_agent/reports/
 # Generated community-watch reports (run data, not code)
 community_agent/reports/
 community_agent/.env
+
+# Autopilot run state (local to each machine, not shared/versioned)
+youtube_agent/.autopilot_state.json
