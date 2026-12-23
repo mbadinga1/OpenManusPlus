@@ -35,8 +35,25 @@ def _load_prompt(name: str, **fields) -> str:
     return template.format(channel_name=CHANNEL_NAME, **fields)
 
 
+AGENT_CREATE_TIMEOUT_SECONDS = 60
+
+
 async def _run(prompt: str) -> None:
-    agent = await Manus.create()
+    # Manus.create() hangs silently (no error, no timeout) if browser-use
+    # can't reach a browser over CDP — found by testing, not guessed. Fail
+    # loudly instead of letting a cron job sit stuck forever.
+    try:
+        agent = await asyncio.wait_for(
+            Manus.create(), timeout=AGENT_CREATE_TIMEOUT_SECONDS
+        )
+    except asyncio.TimeoutError:
+        raise RuntimeError(
+            f"Manus agent creation hung for more than {AGENT_CREATE_TIMEOUT_SECONDS}s. "
+            "This almost always means browser-use couldn't reach a browser: "
+            "check BU_CDP_URL in .env and that Chrome is actually running with "
+            "--remote-debugging-port open on that address."
+        ) from None
+
     try:
         logger.warning("Running YouTube pipeline task...")
         await agent.run(prompt)

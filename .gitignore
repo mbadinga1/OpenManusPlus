@@ -200,3 +200,9 @@ cython_debug/
 
 # node
 node_modules
+
+# Real config/.env files carry API keys and account credentials — never commit them.
+# Upstream OpenManus doesn't ignore config/config.toml by default; we do, since
+# this project follows a "no shared secrets file" rule (see youtube_agent/README.md).
+config/config.toml
+youtube_agent/.env
