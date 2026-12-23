@@ -1,0 +1,17 @@
+{
+  "name": "Nom de l'entreprise",
+  "activity": "Description courte de l'activité (ex. agence de création de contenu vidéo et communication digitale)",
+  "siret": "00000000000000",
+  "creation_year": 2023,
+  "team_size": 5,
+  "certifications": [],
+  "past_references": [
+    "Exemple : production de 50 vidéos pour la chaîne YouTube Étudier Différemment (2023-2026)"
+  ],
+  "strengths": [
+    "Exemple : production vidéo rapide et à coût maîtrisé",
+    "Exemple : expérience en gestion de communauté multi-plateformes"
+  ],
+  "contact_name": "",
+  "contact_email": ""
+}

@@ -26,16 +26,39 @@ Après correction, testé avec de vrais mots-clés le jour même (23/12/2026) :
 dates de publication du jour et des délais de réponse jusqu'à fin
 janvier/février 2027 — vérifié ligne par ligne, pas juste "ça ne plante pas".
 
+**`draft_response.py`** — génère un brouillon d'argumentaire de candidature
+pour un appel repéré par `boamp_watch.py`. Réutilise `search_tenders()`
+directement (pas de duplication de la logique BOAMP), remplit le prompt
+`prompts/draft_response_task.md` avec les vraies données de l'appel + un
+profil d'entreprise (faits publics, pas des secrets — nom, SIRET, activité,
+références passées, points forts), puis appelle l'agent Manus pour rédiger
+le texte.
+
+Testé réellement jusqu'à la limite de ce que ce bac à sable permet :
+- `--dry-run` (sans appeler l'agent, donc sans consommer de tokens) vérifié
+  avec un vrai appel d'offres du jour (vidéoprotection, Ville de Beaucaire) —
+  toutes les variables du prompt se remplissent correctement, aucun trou.
+- Cas limite testé : un index `--pick` hors limite renvoie une erreur claire
+  ("Seulement N résultat(s)...") plutôt qu'un plantage.
+- **Pas testé** : la génération réelle du texte par l'agent, qui demande une
+  vraie clé API Claude (même limite que l'upload YouTube — à faire tourner
+  sur la vraie machine). Pas de navigateur nécessaire ici en revanche
+  (`OPENMANUS_DISABLE_BROWSER_USE=true` est activé automatiquement, c'est de
+  la génération de texte pure, pas une interaction web).
+
 ## Ce qui n'est délibérément pas construit
 
-**"Postuler" ne va pas plus loin que la veille et, plus tard, un brouillon.**
-Soumettre une réponse à un appel d'offres est un engagement envers un tiers,
-généralement irréversible une fois envoyé (prix, délais, conditions qui
-lient l'entreprise). C'est le même niveau de gravité que l'exécution d'ordres
-en bourse : paper trading d'abord côté finance, validation humaine
-systématique ici, non négociable tant qu'on n'en reparle pas explicitement.
+**"Postuler" ne va pas plus loin que ce brouillon.** Soumettre une réponse à
+un appel d'offres est un engagement envers un tiers, généralement
+irréversible une fois envoyé (prix, délais, conditions qui lient
+l'entreprise). C'est le même niveau de gravité que l'exécution d'ordres en
+bourse : paper trading d'abord côté finance, validation humaine systématique
+ici, non négociable tant qu'on n'en reparle pas explicitement.
 
-Rien dans ce dossier ne remplit ni n'envoie de dossier de candidature.
+Rien dans ce dossier ne remplit ni n'envoie de dossier de candidature. Le
+prompt du brouillon rappelle lui-même à l'agent de lister les pièces
+manquantes plutôt que de les inventer, et de terminer par un rappel "à
+valider avant envoi".
 
 ## Utilisation
 
@@ -56,10 +79,24 @@ Format de la config (JSON) :
 `department` est optionnel (code département français, ex. `"75"`) pour
 restreindre géographiquement.
 
+Brouillon de réponse, d'abord en vérification sans consommer de tokens :
+```
+python tender_agent/draft_response.py --keyword "vidéo" --pick 0 \
+    --company-profile tender_agent/company_profile.example.json --dry-run
+```
+Puis, pour de vrai (nécessite une clé API Claude valide dans `config/config.toml`) :
+```
+python tender_agent/draft_response.py --keyword "vidéo" --pick 0 \
+    --company-profile tender_agent/company_profile.example.json
+```
+Copier `company_profile.example.json` et renseigner les vrais faits de
+l'entreprise avant usage réel — rien n'est inventé par l'agent au-delà de ce
+fichier.
+
 ## Prochaine étape logique (pas encore faite)
 
 - TED (Tenders Electronic Daily), l'équivalent européen du BOAMP, pour les
   appels d'offres au-delà de la France — même logique, autre API ouverte.
-- Un brouillon de réponse pré-rempli à partir d'un appel repéré (toujours
-  à valider et compléter par un humain avant tout envoi).
+- Tester `draft_response.py` en conditions réelles (vraie clé API) pour
+  vérifier la qualité du texte généré, pas seulement l'assemblage du prompt.
 - Cron quotidien, comme les autres veilles.
