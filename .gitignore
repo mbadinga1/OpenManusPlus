@@ -209,3 +209,6 @@ youtube_agent/.env
 
 # Generated pipeline reports (run data, not code)
 youtube_agent/reports/
+
+# Generated finance reports (run data, not code)
+finance_agent/reports/

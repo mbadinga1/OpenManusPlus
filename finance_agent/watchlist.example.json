@@ -1,0 +1,4 @@
+[
+  {"ticker": "AAPL", "above": 300, "below": 250, "note": "seuils bas exprès pour tester le declenchement d'alerte"},
+  {"ticker": "MSFT", "above": 10000, "note": "seuil haut exprès pour verifier qu'il ne se declenche pas"}
+]
