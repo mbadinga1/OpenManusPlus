@@ -33,6 +33,17 @@ CHANNEL_NAME = os.getenv("YOUTUBE_CHANNEL_NAME", "Étudier Différemment")
 
 
 def _load_prompt(name: str, **fields) -> str:
+    """Loads a prompt template and fills it in.
+
+    Args:
+        name: File name of the template under prompts/ (e.g.
+            "upload_task.md").
+        **fields: Values to substitute into the template's placeholders,
+            in addition to channel_name, which is always provided.
+
+    Returns:
+        The filled-in prompt text.
+    """
     template = (PROMPTS_DIR / name).read_text(encoding="utf-8")
     return template.format(channel_name=CHANNEL_NAME, **fields)
 
@@ -41,9 +52,29 @@ AGENT_CREATE_TIMEOUT_SECONDS = 60
 
 
 async def _run(prompt: str, report_task: str | None = None) -> str:
-    # Manus.create() hangs silently (no error, no timeout) if browser-use
-    # can't reach a browser over CDP — found by testing, not guessed. Fail
-    # loudly instead of letting a cron job sit stuck forever.
+    """Runs one Manus agent task and optionally saves a report.
+
+    Args:
+        prompt: The filled-in task prompt to run the agent on.
+        report_task: If set to "community" or "analysis", the run's full
+            output is saved as a report under that task name (see
+            report.py) — the report is the deliverable for those two
+            tasks, since they have no side effect in YouTube Studio by
+            design. Leave as None for "upload", whose side effect is the
+            upload itself.
+
+    Returns:
+        The agent's full run() output (every step, not just the final
+        answer).
+
+    Raises:
+        RuntimeError: If creating the agent takes longer than
+            AGENT_CREATE_TIMEOUT_SECONDS — almost always means
+            browser-use couldn't reach a browser over CDP (see BU_CDP_URL
+            in .env). Manus.create() hangs silently otherwise, found by
+            testing, not guessed; this fails loudly instead of leaving a
+            cron job stuck forever.
+    """
     try:
         agent = await asyncio.wait_for(
             Manus.create(), timeout=AGENT_CREATE_TIMEOUT_SECONDS
@@ -73,6 +104,7 @@ async def _run(prompt: str, report_task: str | None = None) -> str:
 
 
 def main() -> None:
+    """Parses CLI arguments, builds the right prompt, and runs the pipeline."""
     load_dotenv()
 
     parser = argparse.ArgumentParser(description="Ed YouTube pipeline")

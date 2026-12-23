@@ -25,6 +25,20 @@ AGENT_CREATE_TIMEOUT_SECONDS = 60
 
 
 def build_prompt(tender, company: dict) -> str:
+    """Fills the draft-response prompt template with real tender and company data.
+
+    Args:
+        tender: A Tender (from boamp_watch.search_tenders) to respond to.
+        company: Company profile dict (see company_profile.example.json) —
+            public facts only (name, SIRET, activity, references,
+            strengths), never credentials. Missing fields are rendered as
+            an explicit "aucune renseignée"/"aucun renseigné" rather than
+            left blank, so the agent doesn't mistake an unset field for
+            an empty string it should fill in itself.
+
+    Returns:
+        The filled-in prompt text, ready to hand to the agent.
+    """
     template = (PROMPTS_DIR / "draft_response_task.md").read_text(encoding="utf-8")
     return template.format(
         tender_title=tender.title,
@@ -45,6 +59,19 @@ def build_prompt(tender, company: dict) -> str:
 
 
 async def _run(prompt: str) -> str:
+    """Runs the Manus agent on a drafting prompt and returns its output.
+
+    Args:
+        prompt: The filled-in draft-response prompt.
+
+    Returns:
+        The agent's full run() output.
+
+    Raises:
+        RuntimeError: If creating the agent takes longer than
+            AGENT_CREATE_TIMEOUT_SECONDS, usually an invalid or missing
+            Claude API key in config/config.toml.
+    """
     from app.agent.manus import Manus  # import tardif : lourd, inutile pour --dry-run
 
     try:
@@ -62,6 +89,7 @@ async def _run(prompt: str) -> str:
 
 
 def main() -> None:
+    """Picks a tender by keyword/index, builds the prompt, and drafts a response."""
     parser = argparse.ArgumentParser(description="Brouillon de réponse à un appel d'offres (BOAMP)")
     parser.add_argument("--keyword", required=True, help="Mot-clé utilisé pour retrouver l'appel sur BOAMP")
     parser.add_argument("--pick", type=int, default=0, help="Index (0-based) du résultat à choisir")

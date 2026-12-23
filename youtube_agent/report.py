@@ -14,13 +14,20 @@ REPORTS_DIR = Path(__file__).parent / "reports"
 
 
 def save_report(task: str, prompt: str, output: str) -> Path:
-    """Write a timestamped, human-readable report for one pipeline run.
+    """Writes a timestamped, human-readable report for one pipeline run.
 
-    task: "community" or "analysis" (matches the run_pipeline.py subcommand).
-    prompt: the exact instructions the agent was given — kept for traceability,
-        so a reviewer can tell what was asked, not just what came back.
-    output: the agent's full run() output (every step, not just the final
-        answer — verbose on purpose: see README on leaving clear traces).
+    Args:
+        task: "community" or "analysis" (matches the run_pipeline.py
+            subcommand), used as the file name prefix.
+        prompt: The exact instructions the agent was given — kept for
+            traceability, so a reviewer can tell what was asked, not just
+            what came back.
+        output: The agent's full run() output (every step, not just the
+            final answer — verbose on purpose: see README on leaving
+            clear traces).
+
+    Returns:
+        Path to the written report file.
     """
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
@@ -38,7 +45,15 @@ def save_report(task: str, prompt: str, output: str) -> Path:
 
 
 def latest_report(task: str) -> Path | None:
-    """The most recent report for a given task, or None if there is none yet."""
+    """Finds the most recent report for a given task.
+
+    Args:
+        task: Task name, matching the prefix used in save_report().
+
+    Returns:
+        Path to the most recent matching report, or None if there is none
+        yet.
+    """
     if not REPORTS_DIR.exists():
         return None
     candidates = sorted(REPORTS_DIR.glob(f"{task}_*_UTC.md"))

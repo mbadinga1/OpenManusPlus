@@ -20,11 +20,33 @@ AGENT_CREATE_TIMEOUT_SECONDS = 60
 
 
 def build_prompt(comments: list[dict]) -> str:
+    """Fills the community-reply prompt template with real comment data.
+
+    Args:
+        comments: List of comment dicts, as produced by
+            watch_community.py's JSON dump (platform, author, text, etc.).
+
+    Returns:
+        The filled-in prompt text, ready to hand to the agent.
+    """
     template = (PROMPTS_DIR / "community_reply_task.md").read_text(encoding="utf-8")
     return template.format(comments_json=json.dumps(comments, ensure_ascii=False, indent=2))
 
 
 async def _run(prompt: str) -> str:
+    """Runs the Manus agent on a reply-drafting prompt and returns its output.
+
+    Args:
+        prompt: The filled-in community-reply prompt.
+
+    Returns:
+        The agent's full run() output.
+
+    Raises:
+        RuntimeError: If creating the agent takes longer than
+            AGENT_CREATE_TIMEOUT_SECONDS, usually an invalid or missing
+            Claude API key in config/config.toml.
+    """
     from app.agent.manus import Manus  # import tardif : lourd, inutile pour --dry-run
 
     try:
@@ -42,6 +64,7 @@ async def _run(prompt: str) -> str:
 
 
 def main() -> None:
+    """Loads collected comments, builds the prompt, and drafts replies."""
     parser = argparse.ArgumentParser(description="Brouillons de réponse communauté FB/IG")
     parser.add_argument(
         "--comments-json",

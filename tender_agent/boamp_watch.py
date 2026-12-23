@@ -35,6 +35,30 @@ def search_tenders(
     department: str | None = None,
     notice_types: tuple[str, ...] = ("Avis de marché",),
 ) -> list[Tender]:
+    """Searches BOAMP for open tenders matching a keyword.
+
+    Args:
+        keyword: Free-text search term, passed as-is to the API's
+            full-text query.
+        max_results: Maximum number of records to fetch from the API
+            (before filtering by notice type and deadline below — the
+            returned list can be shorter).
+        department: Optional French department code (e.g. "75") to
+            restrict results geographically.
+        notice_types: Which nature_libelle values count as "still
+            open" — defaults to only "Avis de marché" (an open call),
+            excluding "Résultat de marché" (already awarded) and
+            "Rectificatif" (a correction notice), neither of which is
+            something to respond to.
+
+    Returns:
+        Tenders already past their response deadline are excluded (when a
+        deadline is present at all — many archived notices lack one).
+        Ordered newest-published first.
+
+    Raises:
+        requests.HTTPError: If the API request fails.
+    """
     params = {
         "dataset": "boamp",
         "q": keyword,
@@ -86,6 +110,7 @@ def search_tenders(
 
 
 def main() -> None:
+    """Runs the BOAMP watch for every configured keyword, prints and saves a report."""
     parser = argparse.ArgumentParser(description="Veille appels d'offres (BOAMP)")
     parser.add_argument("--config", required=True, type=Path)
     args = parser.parse_args()

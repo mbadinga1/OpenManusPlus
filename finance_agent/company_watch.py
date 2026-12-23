@@ -31,6 +31,23 @@ class FeedItem:
 
 
 def fetch_rss_items(feed_url: str, source_name: str, keywords: list[str]) -> list[FeedItem]:
+    """Fetches an RSS feed and flags items matching any keyword.
+
+    Args:
+        feed_url: URL of the RSS feed to fetch.
+        source_name: Human-readable label for this feed, stored on each
+            resulting FeedItem.
+        keywords: Case-insensitive keywords to match against each item's
+            title and description.
+
+    Returns:
+        One FeedItem per feed entry, in feed order. matched_keywords is
+        empty for an item that matched none.
+
+    Raises:
+        requests.HTTPError: If the feed can't be fetched.
+        xml.etree.ElementTree.ParseError: If the response isn't valid XML.
+    """
     resp = requests.get(feed_url, timeout=20, headers={"User-Agent": "company-watch/1.0"})
     resp.raise_for_status()
     root = ET.fromstring(resp.content)
@@ -56,8 +73,26 @@ class RepoSignal:
 
 
 def fetch_github_signals(topics: list[str], min_stars: int, created_after_days: int) -> list[RepoSignal]:
-    """Repos matching any topic/keyword, created recently, sorted by stars —
-    a rough proxy for "fast-growing project", not a verified startup list.
+    """Finds recently-created, high-star GitHub repos matching given topics.
+
+    This is a rough proxy for "fast-growing project", not a verified
+    startup list — a broad, open search across all of GitHub by
+    topic/keyword, not a fixed list of companies.
+
+    Args:
+        topics: Topics or keywords to search for, one GitHub search query
+            per entry.
+        min_stars: Minimum star count a repo must have to be included.
+        created_after_days: Only include repos created within this many
+            days of now.
+
+    Returns:
+        A deduplicated list of RepoSignal across all topics, in the order
+        topics were given (each topic's results sorted by stars
+        descending). If GitHub's unauthenticated search rate limit
+        (10/min) is hit for a topic, a placeholder RepoSignal explains
+        that instead of raising, so one rate-limited topic doesn't lose
+        the other topics' results.
     """
     since = (datetime.now(timezone.utc) - timedelta(days=created_after_days)).strftime("%Y-%m-%d")
     signals: list[RepoSignal] = []
@@ -102,6 +137,7 @@ def fetch_github_signals(topics: list[str], min_stars: int, created_after_days: 
 
 
 def main() -> None:
+    """Runs the RSS + GitHub watch from the CLI, prints and saves a report."""
     parser = argparse.ArgumentParser(description="Veille entreprises/startups (RSS + GitHub)")
     parser.add_argument("--config", required=True, type=Path)
     args = parser.parse_args()

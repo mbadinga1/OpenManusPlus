@@ -16,6 +16,11 @@ load_dotenv(Path(__file__).parent / ".env")
 
 
 def main() -> None:
+    """Fetches recent FB/IG comments, saves a report and a raw JSON dump.
+
+    The raw JSON dump (same path as the report, .json extension) lets
+    draft_replies.py reuse the exact same comments without re-fetching.
+    """
     parser = argparse.ArgumentParser(description="Veille commentaires Facebook/Instagram")
     parser.add_argument("--limit", type=int, default=10, help="Nombre de publications récentes à inspecter par plateforme")
     args = parser.parse_args()
