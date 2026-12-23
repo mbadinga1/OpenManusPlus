@@ -215,3 +215,7 @@ finance_agent/reports/
 
 # Generated tender-watch reports (run data, not code)
 tender_agent/reports/
+
+# Generated community-watch reports (run data, not code)
+community_agent/reports/
+community_agent/.env
